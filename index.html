@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipping Label Request</title>
+<style>
+  :root {
+    --kraft: #d8c9a8;
+    --kraft-dark: #ab8f5e;
+    --ink: #2b2420;
+    --ink-soft: #6b5f4f;
+    --paper: #faf6ee;
+    --accent: #b4472d;
+    --accent-dark: #8f381f;
+    --line: #cbb98f;
+    --ok: #3f6b3f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Courier New', Courier, monospace;
+    background: var(--kraft);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px 80px;
+  }
+
+  .wrap { width: 100%; max-width: 640px; }
+
+  header.brand {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header.brand h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.04em;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+  }
+  header.brand p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+  }
+
+  /* Gate screen */
+  #gate {
+    background: var(--paper);
+    border: 2px dashed var(--kraft-dark);
+    border-radius: 4px;
+    padding: 40px 28px;
+    text-align: center;
+  }
+  #gate h2 {
+    font-family: Georgia, serif;
+    margin-top: 0;
+  }
+  #gate p { color: var(--ink-soft); font-size: 0.9rem; }
+
+  input, select, textarea, button {
+    font-family: inherit;
+    font-size: 1rem;
+  }
+
+  .field {
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .field label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field textarea { resize: vertical; min-height: 60px; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  #passphraseInput { text-align: center; font-size: 1.1rem; margin: 20px 0; }
+
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 14px 20px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 0.03em;
+    width: 100%;
+  }
+  button.primary:hover { background: var(--accent-dark); }
+
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--kraft-dark);
+    color: var(--ink);
+    padding: 10px 16px;
+    border-radius: 3px;
+    cursor: pointer;
+    width: 100%;
+  }
+  button.secondary:hover { background: rgba(0,0,0,0.04); }
+
+  /* Label card = looks like a shipping label */
+  .label-card {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 2px;
+    padding: 20px 18px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+  .label-card::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -2px; right: -2px; bottom: -2px;
+    border: 1px dashed var(--kraft-dark);
+    margin: 6px;
+    pointer-events: none;
+  }
+  .label-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .label-card .card-header h3 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 1.05rem;
+  }
+  .label-card .remove-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.85rem;
+    text-decoration: underline;
+    padding: 0;
+  }
+
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0 0 16px;
+  }
+  fieldset legend {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+    padding: 0;
+  }
+  .radio-group {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .radio-group input { width: auto; }
+
+  .insured-value { margin-top: 10px; display: none; }
+  .insured-value.show { display: block; }
+
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+  #confirmation {
+    background: var(--paper);
+    border: 2px solid var(--ok);
+    border-radius: 4px;
+    padding: 30px;
+    text-align: center;
+    display: none;
+  }
+  #confirmation h2 { color: var(--ok); font-family: Georgia, serif; }
+  #confirmation .sub-id { font-weight: bold; letter-spacing: 0.05em; }
+
+  #errorBanner {
+    background: #fdeceb;
+    border: 1px solid var(--accent);
+    color: var(--accent-dark);
+    padding: 10px 14px;
+    border-radius: 3px;
+    margin-bottom: 16px;
+    font-size: 0.85rem;
+    display: none;
+  }
+
+  .hint { font-size: 0.75rem; color: var(--ink-soft); margin-top: -8px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand">
+    <h1>&#128230; Label Request</h1>
+    <p>Fill this out and I'll take care of shipping</p>
+  </header>
+
+  <!-- GATE SCREEN -->
+  <div id="gate">
+    <h2>Who's this?</h2>
+    <p>Just enter your name (or anything I'll recognize) &mdash; this isn't a password, it just helps me keep track of who's asking.</p>
+    <input type="text" id="passphraseInput" placeholder="e.g. Sarah, Dad, Mike from work">
+    <button class="primary" onclick="unlockForm()">Continue</button>
+  </div>
+
+  <!-- MAIN FORM -->
+  <form id="mainForm" style="display:none;">
+    <div id="errorBanner"></div>
+    <div id="cardsContainer"></div>
+
+    <div class="actions">
+      <button type="button" class="secondary" onclick="addLabelCard()">+ Add Another Label</button>
+      <button type="submit" class="primary">Submit Request</button>
+    </div>
+  </form>
+
+  <!-- CONFIRMATION -->
+  <div id="confirmation">
+    <h2>Request Submitted</h2>
+    <p>Thanks! Your confirmation number is:</p>
+    <p class="sub-id" id="confirmationId"></p>
+    <p>I'll follow up once I've reviewed it.</p>
+  </div>
+
+</div>
+
+<template id="cardTemplate">
+  <div class="label-card">
+    <div class="card-header">
+      <h3>Label <span class="card-number"></span></h3>
+      <button type="button" class="remove-btn" onclick="removeCard(this)">Remove</button>
+    </div>
+
+    <fieldset>
+      <legend>Recipient</legend>
+      <div class="field">
+        <label>Full Name *</label>
+        <input type="text" class="f-name" required>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Email (optional)</label>
+          <input type="email" class="f-email">
+        </div>
+        <div class="field">
+          <label>Company (optional)</label>
+          <input type="text" class="f-company">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Shipping Address</legend>
+      <div class="field">
+        <label>Street Address *</label>
+        <input type="text" class="f-address" required>
+      </div>
+      <div class="field">
+        <label>Apt / Suite / Unit (optional)</label>
+        <input type="text" class="f-address2">
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>City *</label>
+          <input type="text" class="f-city" required>
+        </div>
+        <div class="field">
+          <label>State *</label>
+          <input type="text" class="f-state" required>
+        </div>
+        <div class="field">
+          <label>Zip *</label>
+          <input type="text" class="f-zip" required>
+        </div>
+      </div>
+      <div class="field">
+        <label>Country</label>
+        <input type="text" class="f-country" value="US">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Package</legend>
+      <div class="field">
+        <label>Package Type</label>
+        <select class="f-packageType">
+          <option value="Box">Box</option>
+          <option value="Envelope">Envelope</option>
+          <option value="Poly Mailer">Poly Mailer</option>
+          <option value="Tube">Tube</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Weight — Pounds</label>
+          <input type="number" class="f-pounds" min="0" step="1" value="0">
+        </div>
+        <div class="field">
+          <label>Weight — Ounces</label>
+          <input type="number" class="f-ounces" min="0" max="15" step="1" value="0">
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label>Length (in)</label>
+          <input type="number" class="f-length" min="0" step="0.1">
+        </div>
+        <div class="field">
+          <label>Width (in)</label>
+          <input type="number" class="f-width" min="0" step="0.1">
+        </div>
+        <div class="field">
+          <label>Height (in)</label>
+          <input type="number" class="f-height" min="0" step="0.1">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Insurance</legend>
+      <div class="radio-group">
+        <label><input type="radio" name="insurance" class="f-insurance-no" checked onchange="toggleInsurance(this)"> No</label>
+        <label><input type="radio" name="insurance" class="f-insurance-yes" onchange="toggleInsurance(this)"> Yes</label>
+      </div>
+      <div class="field insured-value">
+        <label>Declared Value ($)</label>
+        <input type="number" class="f-insuredValue" min="0" step="0.01">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Quote or Purchase</legend>
+      <div class="radio-group">
+        <label><input type="radio" name="quotePurchase" class="f-quote" checked> Just get me a quote</label>
+        <label><input type="radio" name="quotePurchase" class="f-purchase"> Go ahead and purchase</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Notes — what's this label for?</legend>
+      <div class="field">
+        <textarea class="f-notes" placeholder="e.g. returning a gift, sending Grandma's package, eBay sale..."></textarea>
+      </div>
+    </fieldset>
+  </div>
+</template>
+
+<script>
+  // ⚠️ REPLACE WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxc622oeIc6rFFM9z8LMw8woSE6GesKHQapNtFfhPAj8CWrHKDWDzb80L9ycB4gcRy0jQ/exec';
+
+  let cardCount = 0;
+  let passphrase = '';
+
+  function unlockForm() {
+    const val = document.getElementById('passphraseInput').value.trim();
+    if (!val) {
+      alert('Please enter a name so I know who this is from.');
+      return;
+    }
+    passphrase = val;
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('mainForm').style.display = 'block';
+    addLabelCard();
+  }
+
+  function addLabelCard() {
+    cardCount++;
+    const template = document.getElementById('cardTemplate');
+    const clone = template.content.cloneNode(true);
+    clone.querySelector('.card-number').textContent = '#' + cardCount;
+    document.getElementById('cardsContainer').appendChild(clone);
+    renumberCards();
+  }
+
+  function removeCard(btn) {
+    const cards = document.querySelectorAll('.label-card');
+    if (cards.length <= 1) {
+      alert("You need at least one label in the request.");
+      return;
+    }
+    btn.closest('.label-card').remove();
+    renumberCards();
+  }
+
+  function renumberCards() {
+    document.querySelectorAll('.label-card').forEach((card, i) => {
+      card.querySelector('.card-number').textContent = '#' + (i + 1);
+    });
+  }
+
+  function toggleInsurance(radio) {
+    const card = radio.closest('.label-card');
+    const isYes = card.querySelector('.f-insurance-yes').checked;
+    const valueField = card.querySelector('.insured-value');
+    valueField.classList.toggle('show', isYes);
+  }
+
+  function showError(msg) {
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = msg;
+    banner.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('mainForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    document.getElementById('errorBanner').style.display = 'none';
+
+    if (APPS_SCRIPT_URL.indexOf('PASTE_YOUR') !== -1) {
+      showError('Setup incomplete: the Apps Script URL has not been configured yet.');
+      return;
+    }
+
+    const cards = document.querySelectorAll('.label-card');
+    const labels = [];
+
+    for (const card of cards) {
+      const get = (cls) => card.querySelector(cls).value.trim();
+      const name = get('.f-name');
+      const address = get('.f-address');
+      const city = get('.f-city');
+      const state = get('.f-state');
+      const zip = get('.f-zip');
+
+      if (!name || !address || !city || !state || !zip) {
+        showError('Please fill in all required fields (marked *) for every label.');
+        return;
+      }
+
+      labels.push({
+        name: name,
+        email: get('.f-email'),
+        company: get('.f-company'),
+        address: address,
+        address2: get('.f-address2'),
+        city: city,
+        state: state,
+        zip: zip,
+        country: get('.f-country') || 'US',
+        packageType: card.querySelector('.f-packageType').value,
+        pounds: parseFloat(get('.f-pounds')) || 0,
+        ounces: parseFloat(get('.f-ounces')) || 0,
+        length: get('.f-length'),
+        width: get('.f-width'),
+        height: get('.f-height'),
+        insurance: card.querySelector('.f-insurance-yes').checked,
+        insuredValue: get('.f-insuredValue'),
+        quoteOrPurchase: card.querySelector('.f-purchase').checked ? 'Purchase' : 'Quote',
+        notes: get('.f-notes')
+      });
+    }
+
+    const payload = { passphrase: passphrase, labels: labels };
+    const submitBtn = e.target.querySelector('button[type=submit]');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+
+    try {
+      const resp = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const result = await resp.json();
+
+      if (result.success) {
+        document.getElementById('mainForm').style.display = 'none';
+        document.getElementById('confirmationId').textContent = result.submissionId;
+        document.getElementById('confirmation').style.display = 'block';
+      } else {
+        showError('Something went wrong: ' + (result.error || 'unknown error'));
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Request';
+      }
+    } catch (err) {
+      showError('Could not reach the server. Check your connection and try again.');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Request';
+    }
+  });
+</script>
+</body>
+</html>
