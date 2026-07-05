@@ -486,25 +486,37 @@
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
+    let resp;
     try {
-      const resp = await fetch(APPS_SCRIPT_URL, {
+      resp = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
-      const result = await resp.json();
+    } catch (networkErr) {
+      showError('Network error reaching the server: ' + networkErr.message);
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Request';
+      return;
+    }
 
-      if (result.success) {
-        document.getElementById('mainForm').style.display = 'none';
-        document.getElementById('confirmationId').textContent = result.submissionId;
-        document.getElementById('confirmation').style.display = 'block';
-      } else {
-        showError('Something went wrong: ' + (result.error || 'unknown error'));
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Submit Request';
-      }
-    } catch (err) {
-      showError('Could not reach the server. Check your connection and try again.');
+    let rawText = await resp.text();
+    let result;
+    try {
+      result = JSON.parse(rawText);
+    } catch (parseErr) {
+      showError('Server responded but not with valid JSON (HTTP ' + resp.status + '). Raw response: ' + rawText.slice(0, 300));
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit Request';
+      return;
+    }
+
+    if (result.success) {
+      document.getElementById('mainForm').style.display = 'none';
+      document.getElementById('confirmationId').textContent = result.submissionId;
+      document.getElementById('confirmation').style.display = 'block';
+    } else {
+      showError('Something went wrong: ' + (result.error || 'unknown error'));
       submitBtn.disabled = false;
       submitBtn.textContent = 'Submit Request';
     }
